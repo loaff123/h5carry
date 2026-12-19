@@ -1,5 +1,9 @@
 # H5Carry
 
+[HDF5 selection demo](https://loaff123.github.io/h5carry/) · Choose runs from the sample archive, trace their shared axes and calibration, and export the selected values as CSV.
+
+[HDF5 数据选择演示](https://loaff123.github.io/h5carry/#zh) · 在示例中选择测量组，查看共享坐标和校准数据，再将所选数值导出为 CSV。
+
 Choose whole objects or explicit rectangular snapshots from a trusted local HDF5 archive, inspect what dependencies come along, and create a new file whose data and retained graph are independently checked.
 
 H5Carry is an alpha command-line workflow for native HDF5. It preserves selected dataset aliases, supported object references, internal soft links, normal attributes, and dimension-scale relationships. It follows forward dependencies and rebuilds reverse scale relationships from retained consumers, so a shared scale alone does not select unrequested sibling runs.
