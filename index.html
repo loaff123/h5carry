@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H5Carry · Explore a three-run HDF5 archive</title>
+<meta name="description" content="Choose measurement runs and inspect their shared axes, calibration and weighted totals in H5Carry’s three-run HDF5 example.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect rx='8' width='36' height='36' fill='%230e373a'/%3E%3Cpath d='M5 22l13 7 13-7M5 16l13 7 13-7' fill='none' stroke='%236ce0c7' stroke-width='3'/%3E%3Cpath d='M5 11l13-7 13 7-13 7z' fill='%23fce17e'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#113439;--dim:#496469;--teal:#00685e;--line:#cbdad7;--bg:#f4f7f4;--dark:#0e3539;--gold:#fce17e;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header,footer{max-width:1200px;width:calc(100% - 96px);margin:auto}
+h1,h2,h3,p,fieldset{margin:0}
+h1{text-wrap:balance;font-size:clamp(30px,4.1vw,54px);letter-spacing:-.052em;line-height:1.12;font-weight:680}
+h2{font-size:23px;letter-spacing:-.035em;line-height:1.3}
+h3{font-size:16px;font-weight:650}
+:lang(zh-CN) :is(h1,h2,h3){letter-spacing:0}
+p{color:var(--dim)}
+a{color:var(--teal);text-underline-offset:4px}
+a:hover{text-decoration-thickness:2px}
+button,input,label,summary{cursor:pointer}
+button{border:0;color:inherit;background:none;font:inherit;font-weight:600;padding:0}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #c36312;outline-offset:3px}
+code,pre,.mono{font-family:var(--mono)}
+svg{display:block;flex:none}
+.row,header,nav,footer,.brand,.action,.tag,.chip,.pair,.switch,.note,.card-head,.prompt,.scale{display:flex;align-items:center;gap:10px}
+.row,header,footer,.pair,.card-head{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:23px;font-weight:750;letter-spacing:-.04em;line-height:1}
+nav{gap:22px;font-size:14px;font-weight:600}
+nav a{text-decoration:none;color:var(--ink)}
+#lang,#reset{padding:7px 13px;border-radius:9px;font-size:14px}
+#lang{border:1px solid #afc6c1;background:white}
+#lang:hover,#reset:hover{background:#e2efeb}
+.intro{padding:32px 0 25px;align-items:flex-end}
+.intro p{margin-top:11px;font-size:17px}
+#reset{color:var(--teal);flex:none}
+.deck{background:var(--dark);border-radius:18px;padding:24px 28px;display:grid;grid-template-columns:1.65fr 1fr auto;align-items:center;gap:24px;color:#fff;box-shadow:0 6px 16px #1134390a}
+.prompt{justify-content:space-between;font-size:15px;font-weight:620}
+#count{font-size:13px;color:#b5d7d1;font-weight:450}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.chip{background:#204549;border:1px solid #5f7f80;color:#e0eae9;border-radius:9px;padding:10px 12px;font:600 15px/1.4 var(--mono);justify-content:center}
+.chip:has(:checked){background:#c1f5e4;color:var(--ink);border-color:#c1f5e4}
+.chip:hover{border-color:var(--gold)}
+.chip input{margin:0;width:17px;height:17px;accent-color:var(--teal)}
+.chip input:focus-visible{outline-color:#d86916}
+.score{border-left:1px solid #416063;padding-left:26px;line-height:1.2}
+.score>span{color:#cae5df;font-size:14px}
+#total{font-size:40px;color:var(--gold);font-weight:650;letter-spacing:-.03em;display:block;margin:1px 0 3px}
+#formula{font:13px var(--mono);color:#ddd}
+#download{padding:13px 17px;justify-content:center;border-radius:9px;font-size:15px;background:var(--gold);color:var(--ink);white-space:nowrap}
+#download:hover:enabled{background:#ffecad}
+#download:focus-visible{outline-color:white}
+.section-head{margin:28px 0 14px}
+.switch{border:1px solid var(--line);border-radius:10px;gap:2px;padding:3px;background:#e8efeb;font-size:14px}
+.switch button{padding:6px 14px;border-radius:7px;color:var(--dim)}
+.switch button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #163b321f;color:var(--ink)}
+.cards,.paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card,.paths,details{background:white;border:1px solid var(--line);border-radius:15px}
+.card{padding:18px 20px 14px}
+.card.on{border-color:#83b9af}
+.card-head{gap:5px;flex-wrap:wrap}
+.card-head code{font-size:clamp(14px,1.33vw,17px)}
+.tag{gap:6px;font-size:12px;color:#52696e;font-weight:600;background:#edf0f1;border-radius:6px;padding:4px 8px}
+.tag:before{content:"";width:7px;height:7px;border:1px solid currentColor;border-radius:50%;box-sizing:border-box}
+.on .tag{background:#def5ed;color:#005e55}
+.on .tag:before{background:currentColor}
+table{width:calc(100% + 8px);table-layout:fixed;margin:9px -4px 10px;border-spacing:4px}
+th{font-size:13px;font-weight:500;color:var(--dim);padding:0 0 3px}
+tr>*:first-child{width:41px;text-align:left}
+td{padding:0}
+.cell{position:relative;display:block;border-radius:6px;width:100%;height:39px;font:600 16px/1 var(--mono)}
+.cell[aria-pressed=true]{box-shadow:inset 0 0 0 2px #153b3d,inset 0 0 0 4px #ffdc6b}
+.cell:hover{outline:2px solid var(--teal);outline-offset:1px}
+.cell:focus-visible{z-index:1}
+.trace,.subtotal{font-size:14px;color:var(--dim);flex-wrap:wrap;gap:0 8px}
+.trace{min-height:31px;background:#f2f6f4;border-radius:6px;padding:6px 9px}
+.trace code{font-size:14px;color:var(--ink)}
+.subtotal{margin-top:9px}
+.subtotal strong{color:var(--ink);font-size:18px}
+.note{font-size:13px;color:var(--dim);gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:space-between}
+.scale{gap:7px}
+.scale i{height:9px;width:90px;background:linear-gradient(90deg,#e2f4ed,#79c6b6,#00695e,#0d3a42);border-radius:4px}
+.paths{gap:0;margin:15px 0 12px;padding:20px 0}
+.paths>section{padding:0 22px}
+.paths>section+section{border-left:1px solid var(--line)}
+.paths h3{color:var(--teal);display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.values{font:600 18px/1.55 var(--mono);margin:12px 0 6px}
+.paths p,.fine,details{font-size:14px}
+.fine{margin:7px 0}
+#blank{margin:15px 0 0;border:1px dashed #aac7c1;border-radius:12px;padding:16px}
+details{margin:23px 0;padding:0 20px}
+summary{padding:16px 0;font-size:16px;font-weight:600}
+details p{margin:0 0 12px}
+pre{background:var(--dark);color:#f0fff8;padding:16px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.85}
+footer{padding:19px 0 32px;flex-wrap:wrap;border-top:1px solid var(--line);font-size:14px}
+footer .action{gap:20px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:1080px){
+ main,header,footer{width:calc(100% - 54px)}
+ .deck{gap:18px;padding:22px}
+ .choices{gap:6px}
+ .chip{padding:10px 7px;gap:6px;font-size:14px}
+ .score{padding-left:20px}
+ .cards{gap:10px}
+ .card{padding:15px 12px}
+ .paths>section{padding:0 16px}
+ .trace code,.trace{font-size:13px}
+ .tag{font-size:11px}
+}
+@media(max-width:920px){
+ .deck{grid-template-columns:1fr auto;gap:16px}
+ .picker{grid-column:1/-1}
+ .score{border:0;padding:0}
+ .score>span{display:block}
+ #total{display:inline-block;margin-right:10px;font-size:32px}
+ .cell{font-size:14px}
+ .paths{grid-template-columns:1fr;padding:0}
+ .paths>section{padding:16px}
+ .paths>section+section{border:none;border-top:1px solid var(--line)}
+ .values{margin:6px 0}
+ .subtotal,.trace code,.trace{font-size:12px}
+ .subtotal strong{font-size:15px}
+ tr>*:first-child{width:32px}
+ .card-head{flex-direction:column;align-items:flex-start}
+}
+@media(max-width:760px){
+ main,header,footer{width:calc(100% - 30px)}
+ header{padding:14px 0}
+ nav{gap:13px}
+ .intro{padding:22px 0 18px;align-items:flex-start;position:relative;display:block}
+ .intro p{font-size:15px}
+ .intro h1{font-size:clamp(25px,7.3vw,30px);max-width:calc(100% - 78px);letter-spacing:-.04em}
+ #reset{position:absolute;top:21px;right:0;padding:6px 0}
+ .deck{padding:16px;border-radius:14px}
+ .chip{flex-direction:column-reverse;font-size:13px;padding:8px 4px}
+ #formula{display:block;min-height:1.3em;font-size:12px}
+ #download{font-size:14px;padding:12px;gap:6px}
+ .cards{grid-template-columns:1fr;gap:14px}
+ .card{padding:16px}
+ .card-head{flex-direction:row;align-items:center}
+ .card-head code{font-size:16px}
+ .tag{font-size:12px}
+ .cell{font-size:16px;height:42px}
+ .subtotal,.trace code,.trace{font-size:14px}
+ .subtotal strong{font-size:17px}
+ tr>*:first-child{width:40px}
+ h2{font-size:20px}
+ .section-head{margin:23px 0 13px;flex-wrap:wrap}
+ .switch button{font-size:13px;padding:6px 10px}
+ .brand{font-size:21px}
+ .note{justify-content:start}
+ .prompt{flex-wrap:wrap;gap:3px 10px}
+}
+@media(max-width:380px){
+ .deck{padding:13px;gap:12px}
+ #download{padding:11px 9px;font-size:13px}
+ .brand{font-size:19px;gap:6px}
+ nav{gap:10px;font-size:13px}
+ #lang{padding:6px 9px}
+ .chip{font-size:12px}
+ .card{padding:13px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#0e3539"/><path d="M5 22l13 7 13-7M5 16l13 7 13-7" fill="none" stroke="#6ce0c7" stroke-width="3"/><path d="M5 11l13-7 13 7-13 7z" fill="#fce17e"/></svg>H5Carry</div>
+  <nav><a href="https://github.com/loaff123/h5carry">GitHub ↗</a><button id="lang" lang="zh-CN">简体中文</button></nav>
+</header>
+<main>
+  <div class="row intro">
+    <div><h1 data-zh="分享哪几组测量？">Choose runs to share</h1>
+    <p data-zh="这三组模拟测量共用坐标轴和校准表。试着从 HDF5 文件中只取你需要的几组。">Three simulated runs share axes and calibration. Choose which ones to keep from this HDF5 archive.</p></div>
+    <button id="reset" class="action"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v5h5M3 9a7 7 0 1 1 1 5"/></svg><span data-zh="重置">Reset</span></button>
+  </div>
+  <section class="deck">
+    <div class="picker">
+      <div class="prompt"><span id="choose" data-zh="选择测量组">Include runs</span><span id="count"></span></div>
+      <div class="choices" role="group" aria-labelledby="choose">
+        <label class="chip"><input id="run-selected" type="checkbox" checked>selected</label>
+        <label class="chip"><input id="run-other" type="checkbox" checked>other</label>
+        <label class="chip"><input id="run-excluded" type="checkbox">excluded</label>
+      </div>
+    </div>
+    <div class="score" aria-live="polite" aria-atomic="true"><span data-zh="校准后总和">Calibrated total</span><strong id="total"></strong><div id="formula"></div></div>
+    <button id="download" class="action"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v9m-4-4 4 4 4-4M2 12v4h14v-4"/></svg><span data-zh="下载 CSV">Download CSV</span></button>
+  </section>
+  <noscript>Enable JavaScript to explore this example. 请启用 JavaScript 查看交互示例。</noscript>
+  <section>
+    <div class="row section-head">
+      <h2 data-zh="各组强度">Intensity by run</h2>
+      <div class="switch" role="group" aria-labelledby="raw calibrated"><button id="raw" data-zh="原始值">Raw</button><button id="calibrated" data-zh="校准值">Calibrated</button></div>
+    </div>
+    <div id="cards" class="cards"></div>
+    <div class="note">
+      <div class="scale"><span data-zh="组内最小值">Run min</span><i></i><span data-zh="组内最大值">Run max</span></div>
+      <span data-zh="选择任意格子，查看原始强度乘以通道增益的过程。组名是固定的，勾选状态决定是否导出。">Select a cell to see its gain calculation. Run names stay fixed as you change the selection.</span>
+    </div>
+  </section>
+  <section>
+    <div class="row section-head"><h2 data-zh="还需带上哪些数据？">What else comes along?</h2></div>
+    <p id="blank" hidden data-zh="至少选择一组，再查看它需要的坐标轴和校准表。">Select at least one run to see its dependencies.</p>
+    <div id="links">
+      <p id="relation"></p>
+      <div class="paths">
+        <section><h3><code>/axes/time</code></h3><div class="values">0.0 · 0.1 · 0.2 · 0.3</div><p data-zh="每行对应一个时刻。保留的测量组仍然共用同一个时间轴。">One time coordinate per row. All retained runs use the same time axis.</p></section>
+        <section><h3><code>/axes/channel</code></h3><div class="values">1 · 2 · 3</div><p data-zh="各列对应三个通道。共用坐标轴并不会把其他测量组也带进来。">One channel per column. Sharing an axis does not pull in another run.</p></section>
+        <section><h3><code>/calibration/gain</code></h3><div class="values">×1.5 · ×2.5 · ×3.5</div><p data-zh="父组 /runs 引用了这张表。因此即使只选择 excluded，仍会带上校准表。">The parent group /runs references this table, so even excluded alone brings the gains along.</p></section>
+      </div>
+      <p id="alias" class="fine" data-zh="在 /runs/selected 中，intensity_alias 和 intensity 指向同一份测量数据，因此只计一次。软链接 gain 指向共用的校准表。">In /runs/selected, intensity_alias and intensity name one dataset. It counts once. The gain soft link points to the shared calibration table.</p>
+    </div>
+    <details id="native">
+      <summary data-zh="在 Linux 上用 H5Carry 复现">Reproduce with H5Carry on Linux</summary>
+      <p data-zh="从已安装 H5Carry 及其依赖的源码目录执行。只使用可信、已停止写入的本地文件，输出路径必须尚不存在。">Use a source checkout with H5Carry and its dependencies installed. Use trusted local files closed to writers and fresh output paths.</p>
+      <pre id="command"></pre>
+      <p id="limit"></p>
+    </details>
+    <p class="fine" data-zh="本页按仓库的模拟数据在浏览器内计算。CSV 只包含选中组的数值和校准结果。生成与验证 HDF5 文件需在本地运行 H5Carry。">This browser example calculates from the repository’s simulated data. The CSV contains just the chosen measurements and calculations. Creating and verifying HDF5 files requires the local H5Carry tool.</p>
+  </section>
+</main>
+<footer><strong>H5Carry</strong><div class="action"><a data-zh="示例生成程序" href="https://github.com/loaff123/h5carry/blob/main/examples/three_run_archive.py">Archive generator</a><a data-zh="分析程序" href="https://github.com/loaff123/h5carry/blob/main/examples/analyze_selected.py">Analysis script</a><a data-zh="选择规则" href="https://github.com/loaff123/h5carry/blob/main/docs/profile.md">Selection rules</a></div></footer>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const labels = Array.from(document.querySelectorAll('[data-zh]'), el => [el, el.textContent]);
+const colors = ['#e2f4ed','#cbece0','#b2e1d4','#9edaca','#79c6b6','#66b8a8','#50ac9c','#379887','#14766b','#00695e','#005450','#0d3a42'];
+let zh = location.hash === '#zh';
+let calibrated = false;
+const tr = (en,cn) => zh ? cn : en;
+
+// examples/three_run_archive.py, create_demo and create_family(2).
+const gains = [1.5,2.5,3.5];
+const runs = ['selected','other','excluded'].map((name, index) => {
+  const samples = Array.from({length:12}, (_,i) => {
+    const raw = index * 100 + i;
+    const gain = gains[i % 3];
+    return {time: (Math.floor(i/3)/10).toFixed(1), channel: i%3+1, raw, gain, weighted: raw*gain};
+  });
+  const total = samples.reduce((sum,s) => sum+s.weighted, 0);
+  return {name, samples, total, input:get('run-'+name), focus:4};
+});
+
+function showSample(run,i) {
+  const s = run.samples[i];
+  const cells = run.card.querySelectorAll('.cell');
+  cells[run.focus].setAttribute('aria-pressed','false');
+  run.focus = i;
+  cells[i].setAttribute('aria-pressed','true');
+  run.card.querySelector('.trace').innerHTML =
+    '<span>t '+s.time+' · C'+s.channel+'</span><code>'+s.raw+' × '+s.gain+' = '+s.weighted+'</code>';
+}
+
+function grid(run) {
+  const path='/runs/'+run.name;
+  const card=document.createElement('article');
+  card.className='card';
+  card.innerHTML='<div class="card-head"><h3><code>'+path+'</code></h3><span class="tag"></span></div>'+
+    '<table aria-label="'+path+'/intensity"><thead><tr><th scope="col">'+tr('Time','时间')+'</th>'+
+    gains.map((_,i)=>'<th scope="col">C'+(i+1)+'</th>').join('')+'</tr></thead><tbody></tbody></table>'+
+    '<div class="pair trace" aria-live="polite"></div>'+
+    '<div class="pair subtotal"><span>'+tr('Calibrated sum','校准合计')+'</span><strong>'+run.total+'</strong></div>';
+  const values=run.samples.map(s=>calibrated ? s.weighted : s.raw);
+  const low=Math.min(...values), range=Math.max(...values)-low;
+  const body=card.querySelector('tbody');
+  let row;
+  run.samples.forEach((s,i) => {
+    if (s.channel===1) {
+      row=body.insertRow();
+      row.innerHTML='<th scope="row">'+s.time+'</th>';
+    }
+    const cell=document.createElement('button');
+    const tint=Math.round((values[i]-low)/range*(colors.length-1));
+    cell.className='cell';
+    cell.setAttribute('aria-pressed','false');
+    cell.setAttribute('aria-label',tr('Time '+s.time+', channel '+s.channel+', value ','时间 '+s.time+'，通道 '+s.channel+'，数值 ')+values[i]);
+    cell.style.backgroundColor=colors[tint];
+    cell.style.color=tint>=8?'white':'#052129';
+    cell.textContent=values[i];
+    cell.addEventListener('click',()=>showSample(run,i));
+    row.insertCell().append(cell);
+  });
+  run.card=card;
+  showSample(run,run.focus);
+  return card;
+}
+
+function chosen() { return runs.filter(r=>r.input.checked); }
+
+function updateSelection() {
+  const kept=chosen();
+  const n=kept.length;
+  const standard=n===2 && !runs[2].input.checked;
+  for (const run of runs) {
+    const on=run.input.checked;
+    run.card.classList.toggle('on',on);
+    run.card.querySelector('.tag').textContent=on ? tr('Included','已选') : tr('Omitted','未选');
+  }
+  get('count').textContent=tr(n+' of 3 · '+12*n+' values','已选 '+n+' / 3 组 · '+12*n+' 个值');
+  get('total').textContent=n ? kept.reduce((sum,r)=>sum+r.total,0) : '—';
+  get('formula').textContent=n>1 ? kept.map(r=>r.total).join(' + ') : n===1 ? kept[0].name : tr('Select a run','请先选择测量组');
+  get('download').disabled=!n;
+  get('blank').hidden=!!n;
+  get('links').hidden=get('native').hidden=!n;
+  get('alias').hidden=!runs[0].input.checked;
+  const omitted=runs.filter(r=>!r.input.checked).map(r=>r.name);
+  get('relation').textContent=tr('Each scale keeps '+n+(n===1?' connection':' connections')+' to the retained intensity data. ',
+    '每条坐标轴都保留了指向所选强度数据的 '+n+' 条关联。')+
+    (omitted.length ? tr('The copy leaves out ','副本未包含 ')+omitted.join(', ')+tr('.','。') : tr('All three runs are included.','已包含全部三组。'));
+  get('command').textContent=[
+    'python examples/three_run_archive.py demo-source.h5 --demo',
+    'h5carry plan demo-source.h5 '+kept.map(r=>'--select /runs/'+r.name).join(' ')+' --out demo-plan.json',
+    'h5carry export demo-source.h5 --plan demo-plan.json --out shared.h5 --report demo-export.json',
+    'h5carry verify demo-source.h5 shared.h5 --plan demo-plan.json --report demo-verify.json',
+    ...(standard ? ['python examples/analyze_selected.py shared.h5 --require-demo'] : [])
+  ].join('\n');
+  get('limit').textContent=standard
+    ? tr('The repository’s analysis script checks these two runs, their links and the total of 3346.','仓库分析程序会检查这两组测量、它们的链接及总和 3346。')
+    : tr('The repository’s analysis script expects exactly selected and other. Reset the example to reproduce that check.','仓库分析程序只接受 selected 和 other 这两组。重置示例可以复现这项检查。');
+}
+
+function render() {
+  document.documentElement.lang=tr('en','zh-CN');
+  document.title=tr('H5Carry · Explore a three-run HDF5 archive','H5Carry · 探索三组测量的 HDF5 文件');
+  for(const [el,en] of labels) el.textContent=tr(en,el.dataset.zh);
+  get('lang').textContent=tr('简体中文','English');
+  get('lang').lang=tr('zh-CN','en');
+  get('raw').setAttribute('aria-pressed',String(!calibrated));
+  get('calibrated').setAttribute('aria-pressed',String(calibrated));
+  get('cards').replaceChildren(...runs.map(grid));
+  updateSelection();
+}
+
+get('download').onclick=()=>{
+  const rows=['run,time,channel,raw,gain,calibrated'];
+  for(const run of chosen()){
+    for(const s of run.samples) rows.push([run.name,s.time,s.channel,s.raw,s.gain,s.weighted].join(','));
+  }
+  const file=new Blob([rows.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(file);
+  link.download='h5carry-measurements.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+};
+for(const run of runs) run.input.addEventListener('change',updateSelection);
+get('reset').onclick=()=>{
+  for(const run of runs) {run.input.checked=run.input.defaultChecked;run.focus=4;}
+  calibrated=false;
+  render();
+};
+get('lang').onclick=()=>{location.hash=zh?'en':'zh';};
+window.addEventListener('hashchange',()=>{zh=location.hash==='#zh';render();});
+get('raw').onclick=()=>{calibrated=false;render();};
+get('calibrated').onclick=()=>{calibrated=true;render();};
+render();
+</script>
+</body>
+</html>
